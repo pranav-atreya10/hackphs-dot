@@ -643,4 +643,5 @@ Result: the stand-in model received real crops with the shared rubric and schema
 - `api/index.js` hands every request to the Express app in `server.js`; `vercel.json` rewrites all URLs to it and bundles `public/`.
 - On Vercel (`VERCEL` env var is set) the server does not open a port; on DigitalOcean/local nothing changes.
 - In Vercel, set **Root Directory = `PRANAV`** and add the same env vars as DigitalOcean (`MONGODB_URI`, `CLERK_*`, `AIRPORT_CODES`, ...).
-- Limit: Vercel functions can't keep WebSockets open, so live Socket.IO streaming (camera -> tower) won't work there. Keep that on DigitalOcean, or use the HTTP endpoints.
+- Live streaming is switched off on Vercel (decision: Vercel only, no live tower view). Vercel can't keep WebSockets open and the detection memory can't be shared across serverless instances, so `/socket.io` and `/api/camera-config|frame|stop|audio` return `503`. The website, dashboards' pages and the rest of the API work.
+- The old DigitalOcean files are kept but unused.

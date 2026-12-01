@@ -443,6 +443,12 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
+// Vercel-only: live streaming needs a long-running server, so it is switched off there (see PRANAV.md).
+if (process.env.VERCEL) {
+  app.use(["/socket.io", "/api/camera-config", "/api/camera-frame", "/api/camera-stop", "/api/camera-audio"], (_req, res) => {
+    res.status(503).json({ error: "live camera streaming is not available on this deployment" });
+  });
+}
 app.use(express.json({ limit: "1mb" }));
 // Gzip text responses (HTML/JS/CSS and the base64 *.json 3D assets shrink a lot). Socket.IO and
 // binary camera frames are unaffected; already-compressed media (mp4/jpg) is skipped by the filter.
