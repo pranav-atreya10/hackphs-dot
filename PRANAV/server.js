@@ -1241,12 +1241,18 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(PORT, HOST, () => {
+// On Vercel the platform calls the exported Express app per request (see api/index.js), so we must not listen on a port.
+// Vercel functions cannot hold WebSocket connections, so Socket.IO (live tower/camera streaming) only works on a
+// long-running host such as DigitalOcean; the HTTP API, website and dashboards' REST endpoints work on both.
+const ON_VERCEL = Boolean(process.env.VERCEL);
+if (typeof module !== "undefined") module.exports = app;
+
+if (!ON_VERCEL) server.listen(PORT, HOST, () => {
   console.log(`server listening on http://${HOST}:${PORT}`);
 });
 
 // App Platform sends SIGTERM on redeploys; close cleanly.
-process.once("SIGTERM", async () => {
+if (!ON_VERCEL) process.once("SIGTERM", async () => {
   shuttingDown = true;
   console.log("SIGTERM received, shutting down");
   clearInterval(receiptTimer);
