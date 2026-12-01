@@ -443,6 +443,12 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
+// Vercel-only: live streaming needs a long-running server, so it is switched off there (see PRANAV.md).
+if (process.env.VERCEL) {
+  app.use(["/socket.io", "/api/camera-config", "/api/camera-frame", "/api/camera-stop", "/api/camera-audio"], (_req, res) => {
+    res.status(503).json({ error: "live camera streaming is not available on this deployment" });
+  });
+}
 app.use(express.json({ limit: "1mb" }));
 // Gzip text responses (HTML/JS/CSS and the base64 *.json 3D assets shrink a lot). Socket.IO and
 // binary camera frames are unaffected; already-compressed media (mp4/jpg) is skipped by the filter.
@@ -1241,12 +1247,18 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(PORT, HOST, () => {
+// On Vercel the platform calls the exported Express app per request (see api/index.js), so we must not listen on a port.
+// Vercel functions cannot hold WebSocket connections, so Socket.IO (live tower/camera streaming) only works on a
+// long-running host such as DigitalOcean; the HTTP API, website and dashboards' REST endpoints work on both.
+const ON_VERCEL = Boolean(process.env.VERCEL);
+if (typeof module !== "undefined") module.exports = app;
+
+if (!ON_VERCEL) server.listen(PORT, HOST, () => {
   console.log(`server listening on http://${HOST}:${PORT}`);
 });
 
 // App Platform sends SIGTERM on redeploys; close cleanly.
-process.once("SIGTERM", async () => {
+if (!ON_VERCEL) process.once("SIGTERM", async () => {
   shuttingDown = true;
   console.log("SIGTERM received, shutting down");
   clearInterval(receiptTimer);

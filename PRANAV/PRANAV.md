@@ -637,3 +637,11 @@ Result: the stand-in model received real crops with the shared rubric and schema
 8. **Standalone PWA App Hub, offline static shell & QR pairing (`public/manifest.webmanifest`, `public/sw.js`, `public/js/pwa-install.mjs`, `public/css/app-hub.css`, `public/app.html`, `scripts/sync-web.mjs`):**
    - Replaces the `/app.html` placeholder with a live PWA + native iOS (`ATHARV/ios/SkySentryCam`) hub featuring secret-free QR/copy camera pairing (`${origin}/camera.html`), iOS Safari Add-to-Home-Screen instructions, and a static-shell Service Worker (`sw.js`) that never caches `/api/*`, `/socket.io/*`, or authenticated traffic, linked across synced landing/film and app pages.
 
+
+## Vercel deployment
+
+- `api/index.js` hands every request to the Express app in `server.js`; `vercel.json` rewrites all URLs to it and bundles `public/`.
+- On Vercel (`VERCEL` env var is set) the server does not open a port; on DigitalOcean/local nothing changes.
+- In Vercel, set **Root Directory = `PRANAV`** and add the same env vars as DigitalOcean (`MONGODB_URI`, `CLERK_*`, `AIRPORT_CODES`, ...).
+- Live streaming is switched off on Vercel (decision: Vercel only, no live tower view). Vercel can't keep WebSockets open and the detection memory can't be shared across serverless instances, so `/socket.io` and `/api/camera-config|frame|stop|audio` return `503`. The website, dashboards' pages and the rest of the API work.
+- The old DigitalOcean files are kept but unused.
